@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050812"><link rel="manifest" href="manifest.webmanifest">
+<title>TATOLIX ECHO DIMENSION 0.5</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050812;color:#eef3ff;font:14px system-ui;touch-action:none}canvas{display:block}
+#ui{position:fixed;inset:0;padding:9px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+header,.bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.brand{font-weight:900;letter-spacing:.16em}.brand i{font-style:normal;color:#6cf2ff}.sub,.status{font-size:9px;letter-spacing:.13em;color:#9eadd4}.panel{pointer-events:auto;background:#080e24df;border:1px solid #8195d044;border-radius:13px;padding:9px;backdrop-filter:blur(13px);box-shadow:0 10px 38px #0007}
+.controls{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:780px}
+button,label{font:650 11px system-ui;color:#eef3ff;background:#1a2544;border:1px solid #6076ae66;border-radius:9px;padding:9px;cursor:pointer}
+button.hot{background:linear-gradient(120deg,#075b70,#54235f);border-color:#69e9fa}button.active{border-color:#78f2ff;background:#17495b}button:active{transform:scale(.97)}
+input[type=file]{display:none}.bottom{align-items:end}.meters{display:flex;gap:12px}.meter span{font-size:8px;color:#9eadd4}.meter b{display:block;font-size:16px;color:#6cf1ff}.hint{max-width:225px;color:#aab7d7;font-size:10px;line-height:1.4}
+#title{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;white-space:nowrap;text-shadow:0 0 25px #4bdfff66}#title strong{font-size:clamp(20px,4.7vw,50px);font-weight:250;letter-spacing:.14em}#title small{display:block;color:#a6b7e4;font-size:9px;letter-spacing:.25em;margin-top:8px}
+#pad{position:fixed;right:9px;bottom:115px;display:none;grid-template-columns:repeat(2,42px);gap:5px;pointer-events:auto}#pad button{height:40px;padding:0}
+#editor,#mission{position:fixed;left:8px;top:72px;width:190px;display:none;pointer-events:auto}
+#editor label{display:block;border:0;background:none;padding:4px;color:#adbee0}#editor input{width:100%;accent-color:#6cf2ff}
+#mission{top:auto;bottom:112px;left:10px;width:min(250px,65vw);font-size:10px;line-height:1.5;color:#c5d4f5}
+#toast{position:fixed;top:59px;left:50%;transform:translateX(-50%);background:#101a35ed;border:1px solid #6cf1ff55;border-radius:20px;padding:8px 12px;font-size:11px;opacity:0;pointer-events:none;white-space:nowrap}
+@media(max-width:650px){.bottom{flex-direction:column;align-items:stretch}.controls{max-width:none}.controls button,.controls label{flex:1;text-align:center;padding:9px 3px}.hint{max-width:none}.meters{justify-content:space-around}#pad{display:grid}#mission{bottom:220px;width:175px}}
+</style></head><body>
+<div id="ui"><header><div><div class="brand">TATOLIX <i>///</i> LAB</div><div class="sub">ECHO DIMENSION · GALAXY BUILDER 005</div></div><div class="status" id="state">GALAXY ONLINE</div></header>
+<div id="title"><strong>ECHO DIMENSION</strong><small id="subtitle">BUILD · EXPLORE · LISTEN</small></div>
+<div class="bottom">
+<div class="panel meters"><div class="meter"><span>BASS</span><b id="bass">00</b></div><div class="meter"><span>MID</span><b id="mid">00</b></div><div class="meter"><span>HIGH</span><b id="high">00</b></div></div>
+<div class="panel controls">
+<button class="hot" id="mic">Микрофон</button><label for="track">Открыть трек</label><input id="track" type="file" accept="audio/*">
+<button id="ambient">Автономно</button><button id="next">Планета</button><button id="land">Посадка</button>
+<button id="flight">Полёт: выкл.</button><button id="station">Станция</button><button id="missionBtn">Миссия</button>
+<button id="editorBtn">Редактор</button><button id="save">Сохранить</button><button id="load">Загрузить</button><button id="full">Экран</button>
+</div><div class="panel hint">Исследуй пять миров, летай между ними, стыкуйся со станцией и выполняй простые исследовательские задания. Тап по планете выбирает цель.</div>
+</div></div>
+<div id="tag" style="position:fixed;top:64px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.15em;color:#b9c9ee;pointer-events:none">DESTINATION: <b id="planetName">AURELIA</b></div>
+<div id="editor" class="panel"><b>GALAXY LAB</b><label>Рельеф <span id="rv">55%</span><input id="rough" type="range" min="0" max="100" value="55"></label><label>Размер <span id="sv">100%</span><input id="size" type="range" min="60" max="150" value="100"></label><label>Цвет<input id="tint" type="color" value="#56dfff"></label><button id="apply" class="hot" style="width:100%">Применить к планете</button><button id="newStation" style="width:100%;margin-top:5px">Переместить станцию сюда</button></div>
+<div id="mission" class="panel"><b>MISSION LOG</b><div id="missionText">Исследуй систему и найди космическую станцию.</div><div id="credits">Кредиты: 000</div></div>
+<div id="pad"><button data-m="forward">▲</button><button data-m="back">▼</button><button data-m="left">◀</button><button data-m="right">▶</button></div><div id="toast"></div><audio id="player" hidden></audio>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);let toastTimer;function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1700)}
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050812);scene.fog=new THREE.FogExp2(0x050812,.0055);const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,2400);camera.position.set(0,3,20);
+scene.add(new THREE.AmbientLight(0x8295cc,.72));const sun=new THREE.PointLight(0x83dcff,190,220);sun.position.set(8,10,8);scene.add(sun);
+const galaxy=new THREE.Group();scene.add(galaxy);
+const starGeo=new THREE.BufferGeometry(),starPos=new Float32Array(3200*3);for(let i=0;i<3200;i++){let r=40+Math.random()*550,a=Math.random()*Math.PI*2,z=Math.random()*2-1,q=Math.sqrt(1-z*z);starPos[3*i]=Math.cos(a)*q*r;starPos[3*i+1]=z*r;starPos[3*i+2]=Math.sin(a)*q*r}starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xb8caff,size:.23,transparent:true,opacity:.85}));scene.add(stars);
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,3),new THREE.MeshStandardMaterial({color:0x193b72,emissive:0x0b315e,emissiveIntensity:1.1,metalness:.4,roughness:.3}));galaxy.add(core);
+const specs=[['AURELIA',0x56dfff,'bass',5.2,.62,17],['VELVET',0xff62d4,'mid',7.6,.48,41],['SOLARIS',0xffc76a,'high',10,.4,73],['MOSS-9',0x62ffc4,'bass',12.4,.52,91],['NOCTURNE',0x9a8bff,'mid',14.8,.44,123]];
+function terrain(seed,rough){let g=new THREE.SphereGeometry(1,64,44),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*11+seed)*Math.cos(y*13-seed*.3)+Math.sin(z*17+seed*.7)*.45+Math.sin((x+y+z)*27+seed)*.18;p.setXYZ(i,x*(1+n*rough/100*.095),y*(1+n*rough/100*.095),z*(1+n*rough/100*.095))}g.computeVertexNormals();return g}
+let planets=specs.map((s,i)=>{let pivot=new THREE.Group();galaxy.add(pivot);let mat=new THREE.MeshStandardMaterial({color:s[1],emissive:s[1],emissiveIntensity:.18,metalness:.2,roughness:.78});let mesh=new THREE.Mesh(terrain(s[5],55),mat);mesh.scale.setScalar(s[4]);mesh.position.x=s[3];pivot.add(mesh);let halo=new THREE.Mesh(new THREE.TorusGeometry(s[4]*1.35,.012,8,72),new THREE.MeshBasicMaterial({color:s[1],transparent:true,opacity:.7}));halo.position.x=s[3];halo.rotation.x=Math.PI/2;pivot.add(halo);pivot.rotation.y=i*1.18;return {name:s[0],color:s[1],band:s[2],radius:s[3],base:s[4],seed:s[5],pivot,mesh,halo,speed:(i%2?-1:1)*(.08+i*.018)}});
+function makeStation(){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,2.2,12),new THREE.MeshStandardMaterial({color:0xb7c9dc,metalness:.8,roughness:.25}));body.rotation.z=Math.PI/2;g.add(body);for(let side of [-1,1]){let panel=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.85),new THREE.MeshStandardMaterial({color:0x2684b5,emissive:0x103d66,metalness:.6,roughness:.3}));panel.position.set(0,side*.85,0);g.add(panel)}let beacon=new THREE.PointLight(0x62efff,8,9);g.add(beacon);return g}
+let station=makeStation();station.position.set(0,2,-9);scene.add(station);let stationOrbit=new THREE.Mesh(new THREE.TorusGeometry(1.5,.025,8,80),new THREE.MeshBasicMaterial({color:0x62efff,transparent:true,opacity:.7}));station.add(stationOrbit);stationOrbit.rotation.x=.8;
+let portalGroup=new THREE.Group();scene.add(portalGroup);for(let i=0;i<3;i++){let g=new THREE.Group();g.position.set((i-1)*4.3,1.3,-13-i*2);let c=[0x60edff,0xff60d5,0xffd06a][i];g.add(new THREE.Mesh(new THREE.TorusGeometry(1.25,.085,12,96),new THREE.MeshBasicMaterial({color:c,emissive:c,emissiveIntensity:1.2})));g.add(new THREE.Mesh(new THREE.CircleGeometry(1.17,48),new THREE.MeshBasicMaterial({color:0x17244b,transparent:true,opacity:.3,side:THREE.DoubleSide})));portalGroup.add(g)}
+let selected=0,landed=false,fly=false,roughness=55,sizeScale=100,credits=0,missionStep=0,stationDocked=false;
+function choose(i){selected=(i+planets.length)%planets.length;let p=planets[selected];$('planetName').textContent=p.name;$('tint').value='#'+p.color.toString(16).padStart(6,'0');$('rough').value=roughness;$('size').value=sizeScale;toast('ЦЕЛЬ: '+p.name)}
+let analyser=null,audioCtx=null,source=null,freq=null,levels={bass:0,mid:0,high:0};function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.84;freq=new Uint8Array(analyser.frequencyBinCount)}function attach(s){if(source)try{source.disconnect()}catch{}source=s;source.connect(analyser)}function avg(a,b){if(!freq)return .08;let v=0,n=0;for(let i=a;i<b&&i<freq.length;i++){v+=freq[i];n++}return n?v/n/255:0}
+$('mic').onclick=async()=>{try{initAudio();let stream=await navigator.mediaDevices.getUserMedia({audio:true});attach(audioCtx.createMediaStreamSource(stream));$('state').textContent='MIC LIVE';toast('МИКРОФОН ПОДКЛЮЧЁН')}catch(e){toast('Разреши микрофон через HTTPS')}};
+$('track').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{initAudio();let p=$('player');p.src=URL.createObjectURL(f);attach(audioCtx.createMediaElementSource(p));analyser.connect(audioCtx.destination);await p.play();$('state').textContent='TRACK LIVE';toast('ТРЕК ЗАПУЩЕН')}catch(e){toast('Не удалось открыть трек')}};
+$('ambient').onclick=()=>{if(source)try{source.disconnect()}catch{}source=null;$('state').textContent='AUTONOMOUS';toast('АВТОНОМНЫЙ РЕЖИМ')};
+$('next').onclick=()=>choose(selected+1);
+$('land').onclick=()=>{landed=!landed;fly=false;$('land').classList.toggle('active',landed);$('land').textContent=landed?'В космос':'Посадка';$('state').textContent=landed?'SURFACE APPROACH':'ORBIT VIEW'};
+$('flight').onclick=()=>{fly=!fly;landed=false;$('flight').classList.toggle('active',fly);$('flight').textContent='Полёт: '+(fly?'вкл.':'выкл.');$('state').textContent=fly?'FLIGHT MODE':'ORBIT VIEW';toast(fly?'РЕЖИМ ПОЛЁТА':'ОРБИТАЛЬНЫЙ РЕЖИМ')};
+function dock(){let d=camera.position.distanceTo(station.position);if(d<4.2){stationDocked=true;credits+=100;$('credits').textContent='Кредиты: '+String(credits).padStart(3,'0');$('missionText').textContent='Стыковка успешна! +100 кредитов. Новая задача: исследуй '+planets[(selected+1)%planets.length].name+'.';toast('СТЫКОВКА УСПЕШНА · +100');missionStep=1}else toast('Подлети ближе к станции для стыковки')}
+$('station').onclick=dock;
+$('missionBtn').onclick=()=>{$('mission').style.display=$('mission').style.display==='block'?'none':'block';$('missionText').textContent=missionStep===0?'Задача: подлети к станции и нажми «Станция».':missionStep===1?'Задача: выбери следующую планету и включи посадку.':'Исследование продолжается.'};
+$('editorBtn').onclick=()=>{$('editor').style.display=$('editor').style.display==='block'?'none':'block'};
+$('rough').oninput=e=>$('rv').textContent=e.target.value+'%';$('size').oninput=e=>$('sv').textContent=e.target.value+'%';
+$('apply').onclick=()=>{let p=planets[selected];roughness=+$('rough').value;sizeScale=+$('size').value;p.mesh.geometry.dispose();p.mesh.geometry=terrain(p.seed,roughness);p.mesh.scale.setScalar(p.base*sizeScale/100);p.color=parseInt($('tint').value.slice(1),16);p.mesh.material.color.setHex(p.color);p.mesh.material.emissive.setHex(p.color);p.halo.material.color.setHex(p.color);toast('ПЛАНЕТА ПЕРЕСОБРАНА')};
+$('newStation').onclick=()=>{let p=planets[selected];station.position.set(p.radius,1.5,0).applyEuler(p.pivot.rotation).applyEuler(galaxy.rotation);toast('СТАНЦИЯ ПЕРЕМЕЩЕНА К '+p.name)};
+$('save').onclick=()=>{localStorage.setItem('tatolix-galaxy-05',JSON.stringify({selected,landed,fly,roughness,sizeScale,credits,colors:planets.map(p=>p.color),camera:camera.position.toArray(),station:station.position.toArray()}));toast('ГАЛАКТИКА СОХРАНЕНА')};
+$('load').onclick=()=>{try{let d=JSON.parse(localStorage.getItem('tatolix-galaxy-05'));if(!d)throw 0;choose(d.selected);landed=d.landed;fly=d.fly;roughness=d.roughness;sizeScale=d.sizeScale;credits=d.credits||0;camera.position.fromArray(d.camera);station.position.fromArray(d.station);d.colors.forEach((c,i)=>{planets[i].color=c;planets[i].mesh.material.color.setHex(c);planets[i].mesh.material.emissive.setHex(c);planets[i].halo.material.color.setHex(c)});$('credits').textContent='Кредиты: '+String(credits).padStart(3,'0');toast('ГАЛАКТИКА ВОССТАНОВЛЕНА')}catch(e){toast('НЕТ СОХРАНЁННОЙ ГАЛАКТИКИ')}};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();
+let ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),drag=false,lx=0,ly=0,yaw=0,pitch=0,keys={},moves={};
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);ptr.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(ptr,camera);let hit=ray.intersectObjects(planets.map(p=>p.mesh));if(hit.length)choose(planets.findIndex(p=>p.mesh===hit[0].object))});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-lx,dy=e.clientY-ly;if(fly){yaw-=dx*.004;pitch=Math.max(-1.2,Math.min(1.2,pitch-dy*.004))}else{galaxy.rotation.y+=dx*.004;galaxy.rotation.x+=dy*.004}lx=e.clientX;ly=e.clientY});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('#pad button').forEach(b=>{let k=b.dataset.m;b.onpointerdown=e=>{e.preventDefault();moves[k]=true};['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>moves[k]=false))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(analyser){analyser.getByteFrequencyData(freq);levels.bass+=(avg(1,16)-levels.bass)*.2;levels.mid+=(avg(16,150)-levels.mid)*.17;levels.high+=(avg(150,650)-levels.high)*.17}else{levels.bass=.08+.05*Math.sin(t*1.2);levels.mid=.1+.05*Math.sin(t*.8);levels.high=.07+.04*Math.sin(t*2.1)}
+for(let k of ['bass','mid','high'])$(k).textContent=Math.round(levels[k]*100).toString().padStart(2,'0');
+core.rotation.y+=dt*(.1+levels.mid*.6);core.scale.setScalar(1+levels.bass*.4);planets.forEach(p=>{p.pivot.rotation.y+=dt*p.speed;p.mesh.scale.setScalar(p.base*(p===planets[selected]?sizeScale/100:1)*(1+levels[p.band]*.35));p.halo.rotation.z+=dt*.2});station.rotation.y+=dt*.06;stationOrbit.rotation.z+=dt*.15;portalGroup.children.forEach((p,i)=>{p.rotation.z+=dt*(.12+i*.03);p.scale.setScalar(1+.08*Math.sin(t*1.4+i))});stars.rotation.y+=dt*.001;
+if(landed){let p=planets[selected],pos=new THREE.Vector3(p.radius,0,0).applyEuler(p.pivot.rotation).applyEuler(galaxy.rotation);camera.position.lerp(pos.clone().add(new THREE.Vector3(0,p.base*2.4,p.base*3.4)),.035);camera.lookAt(pos)}
+else if(fly){let f=(keys.w||keys.arrowup||moves.forward)?1:0,b=(keys.s||keys.arrowdown||moves.back)?1:0,l=(keys.a||keys.arrowleft||moves.left)?1:0,r=(keys.d||keys.arrowright||moves.right)?1:0;camera.position.addScaledVector(new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),(f-b)*dt*9);camera.position.addScaledVector(new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw)),(r-l)*dt*9);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}
+else camera.lookAt(0,0,0);
+renderer.render(scene,camera)}animate();
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
